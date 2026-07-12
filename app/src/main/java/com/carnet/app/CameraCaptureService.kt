@@ -68,8 +68,8 @@ class CameraCaptureService : LifecycleService() {
 
     private val binder = LocalBinder()
     private var videoCapture: VideoCapture<Recorder>? = null
-    private var currentPreview: Preview? = null
     private var overlayEffect: OverlayEffect? = null
+    @Volatile private var activityForegrounded: Boolean = false
     private var overlayThread: HandlerThread? = null
     private var activeRecording: Recording? = null
     private val _state = MutableStateFlow<RecordingState>(RecordingState.Idle)
@@ -119,11 +119,17 @@ class CameraCaptureService : LifecycleService() {
          * Surface. Target: VIDEO_CAPTURE`). Returns false when there is no Preview to
          * refresh; the caller should then fall back to bindCamera.
          */
-        fun refreshPreviewSurface(surfaceProvider: Preview.SurfaceProvider): Boolean {
-            val preview = currentPreview ?: return false
-            lastSurfaceProvider = surfaceProvider
-            preview.setSurfaceProvider(ContextCompat.getMainExecutor(this@CameraCaptureService), surfaceProvider)
-            return true
+        /**
+         * Suppress the screen-capture overlay while Carnet's own UI is on screen.
+         * When the user has armed screen capture and returns to Carnet, MediaProjection
+         * captures Carnet itself — the preview area draws the screen capture which
+         * shows the preview area, recursively → black-on-black. Skipping the overlay
+         * lets the camera show through in the preview; the take continues recording
+         * whatever the OverlayEffect draws (camera while the user is in Carnet, the
+         * other app's screen while the user is in it).
+         */
+        fun setActivityForegrounded(value: Boolean) {
+            activityForegrounded = value
         }
 
         fun setHudConfig(config: SessionConfig) {
@@ -211,7 +217,6 @@ class CameraCaptureService : LifecycleService() {
             val previewUseCase = Preview.Builder().build().also {
                 it.setSurfaceProvider(surfaceProvider)
             }
-            currentPreview = previewUseCase
             val recorder = Recorder.Builder()
                 .setQualitySelector(QualitySelector.from(Quality.FHD))
                 .build()
@@ -545,6 +550,14 @@ class CameraCaptureService : LifecycleService() {
     }
 
     private fun drawScreenFullFrameIfArmed(canvas: Canvas, hudW: Int, hudH: Int) {
+        // Suppress while Carnet's own UI is foregrounded — MediaProjection would be
+        // capturing Carnet's preview area, drawing the screen capture which shows the
+        // preview area, recursively → black-on-black. With this check the camera shows
+        // through in the preview when the user is in Carnet, and the screen takes over
+        // once they leave to the target app. Both Preview and VideoCapture share the
+        // same effect canvas, so the take naturally swaps between camera (while user
+        // is in Carnet) and the captured app (while they're in it).
+        if (activityForegrounded) return
         val bmp = ScreenCaptureService.activeSource?.latestBitmap ?: return
         if (bmp.isRecycled) return
         // Opaque background paints over the camera frame underneath; any
@@ -597,6 +610,7 @@ class CameraCaptureService : LifecycleService() {
             .setContentTitle(getString(R.string.app_name))
             .setContentText(getString(R.string.camera_service_active))
             .setContentIntent(contentPending)
+            .setGroup(ScreenCaptureService.NOTIFICATION_GROUP)
             .setOngoing(true)
             .build()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {

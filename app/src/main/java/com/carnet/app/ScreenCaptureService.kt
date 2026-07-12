@@ -72,10 +72,18 @@ class ScreenCaptureService : Service() {
     }
 
     private fun startForegroundCompat() {
+        // PRIORITY_MIN + GROUP_KEY: the camera FGS already shows a status-bar
+        // notification for the recording, so the screen-capture FGS notification
+        // would be a second redundant one. MIN priority hides this from the status
+        // bar (it still exists in the expanded shade, as Android requires for FGS).
+        // setGroup pairs both Carnet ongoing notifications under one row in the
+        // shade so the user sees a single "Carnet" entry instead of two.
         val notif = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_screen_capture)
             .setContentTitle(getString(R.string.app_name))
             .setContentText(getString(R.string.screen_capture_active))
+            .setPriority(NotificationCompat.PRIORITY_MIN)
+            .setGroup(NOTIFICATION_GROUP)
             .setOngoing(true)
             .build()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -92,15 +100,19 @@ class ScreenCaptureService : Service() {
             NotificationChannel(
                 CHANNEL_ID,
                 getString(R.string.screen_capture_channel_name),
-                NotificationManager.IMPORTANCE_LOW,
+                NotificationManager.IMPORTANCE_MIN,
             )
         )
     }
 
     companion object {
         private const val TAG = "Carnet"
-        private const val CHANNEL_ID = "carnet_screen_capture"
+        // v2: bumped from "carnet_screen_capture" so the MIN importance change
+        // takes effect on upgrade. Channel importance is immutable after creation;
+        // only the user can lower it through system settings.
+        private const val CHANNEL_ID = "carnet_screen_capture_v2"
         private const val NOTIF_ID = 4711
+        const val NOTIFICATION_GROUP = "carnet_ongoing"
         private const val EXTRA_RESULT_CODE = "result_code"
         private const val EXTRA_RESULT_DATA = "result_data"
 

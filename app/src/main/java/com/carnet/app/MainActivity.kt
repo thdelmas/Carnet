@@ -43,7 +43,6 @@ class MainActivity : AppCompatActivity() {
     private var orientationListener: OrientationEventListener? = null
     @Volatile private var hudRotation: Int = 0
     private lateinit var sessionConfig: SessionConfig
-    private var hasInitiallyBoundCamera = false
 
     private val requestPermissions = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -85,7 +84,10 @@ class MainActivity : AppCompatActivity() {
                 ?: @Suppress("DEPRECATION") windowManager.defaultDisplay?.rotation
                 ?: 0
             binder.bindCamera(binding.preview.surfaceProvider, rotation)
-            hasInitiallyBoundCamera = true
+            // Activity was already in onStart by the time the service connected (binding
+            // is async); push the foreground flag so the overlay skips screen capture
+            // recursion straight away.
+            binder.setActivityForegrounded(true)
             lifecycleScope.launch {
                 repeatOnLifecycle(Lifecycle.State.STARTED) {
                     binder.state.collect { onRecordingStateChanged(it) }
@@ -137,27 +139,20 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
-        // Backgrounding tears down PreviewView's SurfaceView surface and closes the
-        // bound SurfaceRequest. The existing Preview use case won't ask for a new one,
-        // so on return the camera renders into nothing — symptom: black preview after
-        // returning from another app. Skip the first onStart (right after onCreate) —
-        // bindCamera runs from onServiceConnected once the service binds, and the
-        // activity uses singleTask so subsequent foregrounds reuse this instance.
-        //
-        // Branch on recording state: a full rebind during recording closes the
-        // Recorder's DeferrableSurface and kills the take. When recording is live,
-        // just re-set the Preview's surface provider to trigger a fresh SurfaceRequest
-        // without touching VideoCapture or the OverlayEffect.
-        val binder = serviceBinder
-        if (binder == null || !hasInitiallyBoundCamera) return
-        val recording = binder.state.value is CameraCaptureService.RecordingState.Recording
-        if (recording && binder.refreshPreviewSurface(binding.preview.surfaceProvider)) {
-            return
-        }
-        val rotation = binding.preview.display?.rotation
-            ?: @Suppress("DEPRECATION") windowManager.defaultDisplay?.rotation
-            ?: 0
-        binder.bindCamera(binding.preview.surfaceProvider, rotation)
+        // Signal the service that the user is looking at Carnet. The overlay then skips
+        // the screen-capture full-frame so the camera shows through in the preview —
+        // otherwise MediaProjection captures Carnet capturing Carnet → recursive
+        // feedback → black. Screen capture still feeds the take when the user leaves to
+        // the target app (paired onStop below). With PreviewView in COMPATIBLE mode
+        // (TextureView) the SurfaceTexture isn't destroyed across background, so there
+        // is nothing else to do here — CameraX keeps streaming frames into it and the
+        // TextureView resumes drawing when the activity returns.
+        serviceBinder?.setActivityForegrounded(true)
+    }
+
+    override fun onStop() {
+        serviceBinder?.setActivityForegrounded(false)
+        super.onStop()
     }
 
     override fun onResume() {
