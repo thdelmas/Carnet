@@ -25,14 +25,14 @@ metadata-load-bearing.
 makes Android's CameraService disconnect the camera client for ~6 s while it
 re-evaluates resource ownership. With the camera FGS-covered up front,
 MediaProjection's FGS doesn't trigger a re-handshake, and users can arm screen
-capture mid-recording without freezing the file. See
-[project_carnet_v02_mediaprojection.md](../../.claude/projects/-home-mia-Carnet/memory/project_carnet_v02_mediaprojection.md)
-in memory for the full constraint set.
+capture mid-recording without freezing the file. That ordering is a hard
+constraint: the camera FGS type must be declared up front, before any
+MediaProjection FGS is started.
 
 ## Design system
 
-**Compliance source of truth:** [/home/mia/Bios/docs/DESIGN_SYSTEM.md](../Bios/docs/DESIGN_SYSTEM.md)
-and the token files in [/home/mia/Bios/docs/design-tokens/](../Bios/docs/design-tokens/).
+**Compliance source of truth:** [Bios DESIGN_SYSTEM.md](https://github.com/thdelmas/Bios/blob/main/docs/DESIGN_SYSTEM.md)
+and the token files in [Bios docs/design-tokens/](https://github.com/thdelmas/Bios/tree/main/docs/design-tokens).
 
 When editing any layout, theme, or color in this app, the spec is binding:
 

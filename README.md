@@ -19,7 +19,7 @@ Inspired by the lab-notebook tradition (*carnet de laboratoire*): a personal sci
 - Filters, beauty, retouching — anti-features for this register.
 - Editing / trimming — the raw recording is the artifact.
 - Cloud sync — local-first per Bios manifesto.
-- Social sharing — see [video-weekly-framework.md](https://github.com/mi4m/miam-knowledge-base/blob/main/docs/life/video-weekly-framework.md) for the publish-or-archive decision tree.
+- Social sharing — the publish-or-archive decision for each recording is made outside the app.
 
 ## Bios integration (day-1, not optional)
 
@@ -38,7 +38,7 @@ On record stop: write a `recording_session_completed` event back to Bios as a co
 adb install app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Signing for release tracked under the shared keystore at `~/.miam-secrets/` (see [Android release pipeline memory](https://github.com/mi4m/miam-knowledge-base/) for the standard pipeline).
+Signing for release uses the shared keystore at `~/.miam-secrets/`, following the standard Android release pipeline shared by the Bios-ecosystem apps.
 
 ## License
 
