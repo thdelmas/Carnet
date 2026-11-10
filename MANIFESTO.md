@@ -4,7 +4,7 @@
 
 ## What Carnet is
 
-A scientific-instrument camera app for self-as-subject documentation. The user records longitudinal video of themselves on a defined cadence (weekly default, with monthly and quarterly extensions per the [video framework](https://github.com/mi4m/miam-knowledge-base/blob/main/docs/life/video-weekly-framework.md)). Each recording is timestamped, fingerprinted with a session UID, and accompanied by a snapshot of the owner's current Bios vitals.
+A scientific-instrument camera app for self-as-subject documentation. The user records longitudinal video of themselves on a defined cadence (weekly default, with monthly and quarterly extensions). Each recording is timestamped, fingerprinted with a session UID, and accompanied by a snapshot of the owner's current Bios vitals.
 
 The app is an instrument. The user is the subject. The recording is the data.
 
@@ -30,4 +30,4 @@ A gap of three weeks between recordings is data. A streak of fifteen consecutive
 
 ## Decision frame
 
-Inherits the [universal infra serves conditions](https://github.com/mi4m/miam-knowledge-base/) memory: Carnet is universal subject-documentation infrastructure. The owner happens to be the first subject; the design must hold for any subject who wants to instrument their own longitudinal video archive.
+Inherits the universal-infrastructure-serves-conditions principle: Carnet is universal subject-documentation infrastructure. The owner happens to be the first subject; the design must hold for any subject who wants to instrument their own longitudinal video archive.

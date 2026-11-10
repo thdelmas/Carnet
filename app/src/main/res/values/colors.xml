@@ -6,7 +6,9 @@
     1. Identity-named (carnet_*) — legacy + identity-specific tones still used by
        the HUD painter and a couple of layouts. Kept for HUD historical reasons.
     2. Bios-ecosystem semantic roles (role_*) — the 14-token canonical set from
-       /home/mia/Bios/docs/design-tokens/colors.yaml. Layouts and themes MUST
+       Bios design-tokens colors.yaml
+       (https://github.com/thdelmas/Bios/blob/main/docs/design-tokens/colors.yaml).
+       Layouts and themes MUST
        reference role_* for cross-app consistency; carnet_* survives only for the
        HUD's hand-tuned palette where the colour itself is part of the instrument.
 
